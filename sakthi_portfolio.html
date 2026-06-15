@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAKTHI_VIRADHAN :: TSE_PORTFOLIO.EXE</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;300;400;500;700&family=Bebas+Neue&family=Oxanium:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080b08;
+    --bg2: #0c100c;
+    --bg3: #111611;
+    --green: #00ff41;
+    --green-dim: #00cc33;
+    --green-dark: #004d14;
+    --cyan: #00e5ff;
+    --cyan-dim: #00b8cc;
+    --amber: #ffb300;
+    --amber-dim: #cc8f00;
+    --red: #ff3131;
+    --white: #e8f5e9;
+    --gray: #3a4a3a;
+    --gray2: #1e2b1e;
+    --scanline: rgba(0,255,65,0.03);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  #cursor {
+    position: fixed;
+    width: 18px; height: 18px;
+    border: 2px solid var(--cyan);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 99999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.05s, width 0.2s, height 0.2s, border-color 0.2s;
+    mix-blend-mode: screen;
+  }
+  #cursor::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 4px; height: 4px;
+    background: var(--cyan);
+    border-radius: 50%;
+  }
+
+  /* Scanline overlay */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      var(--scanline) 2px,
+      var(--scanline) 4px
+    );
+    pointer-events: none;
+    z-index: 9998;
+    animation: scanroll 8s linear infinite;
+  }
+
+  @keyframes scanroll {
+    0% { background-position: 0 0; }
+    100% { background-position: 0 400px; }
+  }
+
+  /* ===== BIOS BOOT SCREEN ===== */
+  #bios {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 9997;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: #ccc;
+    padding: 32px 40px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  #bios.fade-out {
+    animation: biosExit 0.8s ease-in forwards;
+  }
+
+  @keyframes biosExit {
+    0% { opacity: 1; transform: scale(1); }
+    60% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 0; transform: scale(0.96); pointer-events: none; }
+  }
+
+  .bios-line { height: 0; overflow: hidden; white-space: nowrap; }
+  .bios-line.show { height: auto; }
+
+  .bios-header {
+    color: #fff;
+    font-size: 18px;
+    letter-spacing: 4px;
+    margin-bottom: 6px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+  }
+
+  .bios-ok { color: #00ff41; }
+  .bios-warn { color: #ffb300; }
+  .bios-err { color: #ff3131; }
+  .bios-cyan { color: #00e5ff; }
+
+  .bios-bar {
+    margin: 12px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #00ff41;
+  }
+
+  .bios-progress {
+    height: 12px;
+    background: #0a1a0a;
+    border: 1px solid #00ff41;
+    width: 300px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bios-progress-fill {
+    height: 100%;
+    background: var(--green);
+    width: 0%;
+    transition: width 0.1s;
+  }
+
+  .skip-hint {
+    position: absolute;
+    bottom: 20px;
+    right: 40px;
+    color: #555;
+    font-size: 12px;
+    animation: blink 1s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* ===== MAIN OS ===== */
+  #os { display: none; }
+  #os.visible { display: block; }
+
+  /* ===== NAVBAR ===== */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 40px;
+    background: rgba(8,11,8,0.95);
+    border-bottom: 1px solid var(--green-dark);
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+    gap: 0;
+  }
+
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: var(--green);
+    letter-spacing: 3px;
+    margin-right: 24px;
+    text-decoration: none;
+  }
+
+  .nav-logo span { color: var(--cyan); }
+
+  .nav-links {
+    display: flex;
+    gap: 2px;
+    flex: 1;
+  }
+
+  .nav-links a {
+    font-family: 'Oxanium', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    color: #4a7a4a;
+    text-decoration: none;
+    padding: 4px 12px;
+    text-transform: uppercase;
+    transition: color 0.2s, background 0.2s;
+    border: 1px solid transparent;
+  }
+
+  .nav-links a:hover {
+    color: var(--green);
+    border-color: var(--green-dark);
+    background: var(--green-dark);
+  }
+
+  .nav-clock {
+    font-size: 12px;
+    color: var(--amber);
+    letter-spacing: 2px;
+    margin-left: auto;
+    font-family: 'Oxanium', sans-serif;
+  }
+
+  .nav-status {
+    font-size: 10px;
+    color: var(--green);
+    margin-left: 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 4px var(--green); }
+    50% { opacity: 0.4; box-shadow: none; }
+  }
+
+  /* ===== SECTIONS ===== */
+  section {
+    min-height: 100vh;
+    padding: 100px 60px 80px;
+    position: relative;
+  }
+
+  .section-label {
+    font-family: 'Oxanium', sans-serif;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--amber);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .section-label::before { content: '// '; color: var(--gray); }
+
+  /* ===== HERO ===== */
+  #hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: 120px;
+    min-height: 100vh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,65,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,65,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .hero-bg-radial {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(0,229,255,0.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Oxanium', sans-serif;
+    font-size: 12px;
+    letter-spacing: 6px;
+    color: var(--cyan-dim);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .hero-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(64px, 10vw, 140px);
+    line-height: 0.9;
+    letter-spacing: 6px;
+    color: var(--white);
+    position: relative;
+    display: inline-block;
+  }
+
+  .glitch {
+    position: relative;
+  }
+
+  .glitch::before,
+  .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+  }
+
+  .glitch::before {
+    color: var(--cyan);
+    animation: glitch1 4s infinite;
+    clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+    left: -3px;
+  }
+
+  .glitch::after {
+    color: var(--amber);
+    animation: glitch2 4s infinite;
+    clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+    left: 3px;
+  }
+
+  @keyframes glitch1 {
+    0%, 90%, 100% { transform: translate(0); opacity: 0; }
+    92% { transform: translate(-4px, 2px); opacity: 1; }
+    94% { transform: translate(2px, -1px); opacity: 1; }
+    96% { transform: translate(-2px, 0); opacity: 1; }
+    98% { transform: translate(0); opacity: 0; }
+  }
+
+  @keyframes glitch2 {
+    0%, 88%, 100% { transform: translate(0); opacity: 0; }
+    90% { transform: translate(4px, -2px); opacity: 1; }
+    92% { transform: translate(-2px, 1px); opacity: 1; }
+    94% { transform: translate(2px, 0); opacity: 1; }
+    96% { transform: translate(0); opacity: 0; }
+  }
+
+  .hero-title {
+    font-family: 'Oxanium', sans-serif;
+    font-size: clamp(14px, 2vw, 22px);
+    font-weight: 300;
+    color: var(--cyan);
+    letter-spacing: 8px;
+    text-transform: uppercase;
+    margin: 12px 0 40px;
+  }
+
+  /* Terminal window */
+  .terminal-window {
+    background: var(--bg2);
+    border: 1px solid var(--green-dark);
+    border-radius: 2px;
+    max-width: 620px;
+    box-shadow: 0 0 40px rgba(0,255,65,0.08), inset 0 0 20px rgba(0,0,0,0.5);
+    position: relative;
+  }
+
+  .terminal-titlebar {
+    background: var(--bg3);
+    border-bottom: 1px solid var(--green-dark);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .t-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+  .t-dot.red { background: #ff3131; }
+  .t-dot.amber { background: var(--amber); }
+  .t-dot.green { background: var(--green); }
+
+  .t-title {
+    margin-left: 8px;
+    font-size: 11px;
+    color: #3a5a3a;
+    letter-spacing: 2px;
+  }
+
+  .terminal-body {
+    padding: 20px 24px 28px;
+    font-size: 13px;
+    line-height: 2;
+    min-height: 160px;
+  }
+
+  .t-prompt {
+    color: var(--green);
+  }
+
+  .t-prompt .t-user { color: var(--cyan); }
+  .t-prompt .t-host { color: var(--amber); }
+  .t-prompt .t-path { color: var(--green-dim); }
+
+  .t-output { color: #7aaa7a; }
+  .t-output .highlight { color: var(--amber); }
+  .t-output .hl-cyan { color: var(--cyan); }
+
+  #typing-text { color: var(--green); }
+  #cursor-blink {
+    display: inline-block;
+    width: 8px; height: 16px;
+    background: var(--green);
+    vertical-align: middle;
+    animation: blink 0.7s step-end infinite;
+    margin-left: 2px;
+  }
+
+  /* Hero CTA */
+  .hero-ctas {
+    display: flex;
+    gap: 16px;
+    margin-top: 32px;
+  }
+
+  .btn {
+    font-family: 'Oxanium', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 10px 28px;
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: pointer;
+    border: none;
+  }
+
+  .btn-green {
+    background: var(--green);
+    color: #000;
+  }
+  .btn-green:hover {
+    background: #fff;
+    box-shadow: 0 0 20px var(--green);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+  }
+  .btn-outline:hover {
+    background: rgba(0,229,255,0.1);
+    box-shadow: 0 0 20px rgba(0,229,255,0.3);
+  }
+
+  /* ===== SKILLS ===== */
+  #skills { background: var(--bg2); }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 5vw, 60px);
+    letter-spacing: 6px;
+    color: var(--white);
+    margin-bottom: 50px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--green-dark), transparent);
+    max-width: 300px;
+  }
+
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+  }
+
+  .skill-card {
+    background: var(--bg3);
+    border: 1px solid var(--green-dark);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    cursor: default;
+  }
+
+  .skill-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--green);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.3s;
+  }
+
+  .skill-card:hover { border-color: var(--green); box-shadow: 0 0 20px rgba(0,255,65,0.1); }
+  .skill-card:hover::before { transform: scaleY(1); }
+
+  .skill-card.cyan-accent::before { background: var(--cyan); }
+  .skill-card.cyan-accent:hover { border-color: var(--cyan); box-shadow: 0 0 20px rgba(0,229,255,0.1); }
+
+  .skill-card.amber-accent::before { background: var(--amber); }
+  .skill-card.amber-accent:hover { border-color: var(--amber); box-shadow: 0 0 20px rgba(255,179,0,0.1); }
+
+  .skill-icon {
+    font-size: 24px;
+    margin-bottom: 10px;
+  }
+
+  .skill-name {
+    font-family: 'Oxanium', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--white);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .skill-bar-track {
+    height: 3px;
+    background: var(--gray);
+    margin-top: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .skill-bar-fill {
+    height: 100%;
+    background: var(--green);
+    width: 0;
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .skill-card.cyan-accent .skill-bar-fill { background: var(--cyan); }
+  .skill-card.amber-accent .skill-bar-fill { background: var(--amber); }
+
+  .skill-pct {
+    position: absolute;
+    right: 0; top: -18px;
+    font-size: 10px;
+    color: var(--gray);
+    font-family: 'Oxanium', sans-serif;
+  }
+
+  /* ===== TIMELINE ===== */
+  #experience { }
+
+  .timeline {
+    position: relative;
+    padding-left: 40px;
+    max-width: 800px;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(180deg, var(--green), var(--cyan), var(--amber), transparent);
+  }
+
+  .timeline-item {
+    position: relative;
+    margin-bottom: 48px;
+    padding: 24px 28px;
+    background: var(--bg2);
+    border: 1px solid var(--gray2);
+    transition: border-color 0.2s;
+  }
+
+  .timeline-item:hover { border-color: var(--green-dark); }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -49px; top: 28px;
+    width: 18px; height: 18px;
+    background: var(--bg);
+    border: 2px solid var(--green);
+    border-radius: 50%;
+  }
+
+  .timeline-item.cyan::before { border-color: var(--cyan); }
+  .timeline-item.amber::before { border-color: var(--amber); }
+
+  .timeline-item::after {
+    content: '';
+    position: absolute;
+    left: -32px; top: 36px;
+    width: 32px; height: 1px;
+    background: var(--green-dark);
+  }
+
+  .tl-date {
+    font-family: 'Oxanium', sans-serif;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--amber);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .tl-role {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--white);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .tl-company {
+    font-family: 'Oxanium', sans-serif;
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+  }
+
+  .tl-desc {
+    color: #5a8a5a;
+    line-height: 1.8;
+    font-size: 13px;
+  }
+
+  .tl-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .tl-tag {
+    font-family: 'Oxanium', sans-serif;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border: 1px solid var(--green-dark);
+    color: var(--green-dim);
+  }
+
+  /* ===== PROJECTS ===== */
+  #projects { background: var(--bg2); }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+  }
+
+  .project-card {
+    background: var(--bg3);
+    border: 1px solid var(--gray2);
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+
+  .project-card:hover {
+    border-color: var(--cyan);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 40px rgba(0,229,255,0.08);
+  }
+
+  .project-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0,229,255,0.03) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .proj-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    color: var(--gray2);
+    line-height: 1;
+    margin-bottom: -8px;
+    letter-spacing: 2px;
+    border-bottom: 1px solid var(--gray2);
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+
+  .proj-title {
+    font-family: 'Oxanium', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--white);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+
+  .proj-desc {
+    color: #4a7a4a;
+    line-height: 1.8;
+    font-size: 12px;
+    margin-bottom: 20px;
+  }
+
+  .proj-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .proj-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 3px 10px;
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.2);
+    color: var(--cyan);
+  }
+
+  /* ===== CONTACT ===== */
+  #contact { }
+
+  .contact-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    max-width: 1000px;
+  }
+
+  .contact-info p {
+    color: #5a8a5a;
+    line-height: 2;
+    margin-bottom: 30px;
+    font-size: 13px;
+  }
+
+  .contact-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    color: var(--white);
+    font-size: 13px;
+  }
+
+  .contact-item .ci-label {
+    font-family: 'Oxanium', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--amber);
+    width: 80px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .contact-item .ci-val {
+    color: var(--cyan);
+  }
+
+  /* Interactive terminal */
+  .contact-terminal {
+    background: var(--bg2);
+    border: 1px solid var(--green-dark);
+    box-shadow: 0 0 40px rgba(0,255,65,0.06);
+  }
+
+  .ct-titlebar {
+    background: var(--bg3);
+    border-bottom: 1px solid var(--green-dark);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ct-title {
+    font-family: 'Oxanium', sans-serif;
+    font-size: 11px;
+    color: #3a5a3a;
+    letter-spacing: 2px;
+  }
+
+  .ct-body {
+    padding: 20px;
+    height: 300px;
+    overflow-y: auto;
+    font-size: 12px;
+    line-height: 1.9;
+  }
+
+  .ct-body::-webkit-scrollbar { width: 4px; }
+  .ct-body::-webkit-scrollbar-track { background: transparent; }
+  .ct-body::-webkit-scrollbar-thumb { background: var(--green-dark); }
+
+  .ct-history-line { color: #4a7a4a; }
+  .ct-history-line.cmd { color: var(--green); }
+  .ct-history-line.out { color: #6aaa6a; }
+  .ct-history-line.err { color: var(--red); }
+  .ct-history-line.info { color: var(--cyan); }
+
+  .ct-input-row {
+    border-top: 1px solid var(--green-dark);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ct-prompt-sym {
+    color: var(--green);
+    flex-shrink: 0;
+  }
+
+  #ct-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    caret-color: var(--green);
+  }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background: #000;
+    border-top: 1px solid var(--green-dark);
+    padding: 24px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: #2a4a2a;
+    font-family: 'Oxanium', sans-serif;
+    letter-spacing: 2px;
+  }
+
+  footer .f-right { color: var(--amber); font-size: 10px; }
+
+  /* ===== UTILITIES ===== */
+  .neon-green { color: var(--green); text-shadow: 0 0 10px var(--green); }
+  .neon-cyan { color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+  .neon-amber { color: var(--amber); text-shadow: 0 0 10px var(--amber); }
+
+  .fade-in { opacity: 0; transform: translateY(20px); transition: opacity 0.6s, transform 0.6s; }
+  .fade-in.visible { opacity: 1; transform: none; }
+
+  @media (max-width: 768px) {
+    section { padding: 80px 24px 60px; }
+    .contact-layout { grid-template-columns: 1fr; }
+    nav { padding: 0 12px; }
+    .nav-links { display: none; }
+    footer { flex-direction: column; gap: 8px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+
+<!-- ===== BIOS BOOT ===== -->
+<div id="bios">
+  <div class="bios-header">SAKTHISYS BIOS v2.6.136 &nbsp; © 2024 VIRADHAN TECH</div>
+  <div style="color:#555;margin-bottom:20px;font-size:11px;">TSE_PORTFOLIO.EXE — BUILD 2025.06.15</div>
+
+  <div id="bios-lines"></div>
+
+  <div class="bios-bar" id="bios-bar-wrap" style="display:none">
+    <span>LOADING OS</span>
+    <div class="bios-progress"><div class="bios-progress-fill" id="bios-fill"></div></div>
+    <span id="bios-pct">0%</span>
+  </div>
+
+  <div class="skip-hint">[ PRESS ANY KEY TO SKIP ]</div>
+</div>
+
+<!-- ===== MAIN OS ===== -->
+<div id="os">
+
+  <!-- NAVBAR -->
+  <nav>
+    <a class="nav-logo" href="#hero">SV<span>::</span>TSE</a>
+    <div class="nav-links">
+      <a href="#skills">./skills</a>
+      <a href="#experience">./experience</a>
+      <a href="#projects">./projects</a>
+      <a href="#contact">./contact</a>
+    </div>
+    <div class="nav-clock" id="nav-clock">00:00:00</div>
+    <div class="nav-status">
+      <div class="status-dot"></div>
+      <span>ONLINE</span>
+    </div>
+  </nav>
+
+  <!-- ===== HERO ===== -->
+  <section id="hero">
+    <div class="hero-bg-grid"></div>
+    <div class="hero-bg-radial"></div>
+
+    <div style="position:relative;z-index:1;">
+      <div class="hero-eyebrow">root@sakthisys:~$ ./init_portfolio.sh</div>
+
+      <h1 class="hero-name glitch" data-text="SAKTHI VIRADHAN V">SAKTHI VIRADHAN V</h1>
+      <div class="hero-title">Technical Support Engineer</div>
+
+      <div class="terminal-window fade-in">
+        <div class="terminal-titlebar">
+          <div class="t-dot red"></div>
+          <div class="t-dot amber"></div>
+          <div class="t-dot green"></div>
+          <span class="t-title">bash — profile.sh</span>
+        </div>
+        <div class="terminal-body">
+          <div><span class="t-prompt"><span class="t-user">sakthi</span><span style="color:#3a5a3a">@</span><span class="t-host">sakthisys</span><span style="color:#3a5a3a">:</span><span class="t-path">~/portfolio</span><span style="color:var(--green)"> $</span></span> <span style="color:#7aaa7a">cat about.txt</span></div>
+          <div class="t-output">
+            <span id="typing-text"></span><span id="cursor-blink"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-ctas fade-in">
+        <a class="btn btn-green" href="#contact">./hire_me</a>
+        <a class="btn btn-outline" href="#projects">./projects</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SKILLS ===== -->
+  <section id="skills">
+    <div class="section-label">capabilities.json</div>
+    <h2 class="section-title">SKILLS<span style="color:var(--cyan);margin-left:8px;">_</span></h2>
+
+    <div class="skills-grid">
+      <div class="skill-card fade-in" data-pct="85">
+        <div class="skill-icon">☕</div>
+        <div class="skill-name">Java</div>
+        <div style="font-size:11px;color:#4a6a4a;">OOP · Backend · Full-Stack</div>
+        <div class="skill-bar-track"><div class="skill-bar-fill" data-w="85"></div><span class="skill-pct">85%</span></div>
+      </div>
+      <div class="skill-card cyan-accent fade-in" data-pct="80">
+        <div class="skill-icon">🗄️</div>
+        <div class="skill-name">MySQL / DB2</div>
+        <div style="font-size:11px;color:#4a6a4a;">SQL · Schema Design · Optimization</div>
+        <div class="skill-bar-track"><div class="skill-bar-fill" data-w="80"></div><span class="skill-pct">80%</span></div>
+      </div>
+      <div class="skill-card amber-accent fade-in" data-pct="75">
+        <div class="skill-icon">🌐</div>
+        <div class="skill-name">HTML / Web</div>
+        <div style="font-size:11px;color:#4a6a4a;">Frontend · UI · Web Apps</div>
+        <div class="skill-bar-track"><div class="skill-bar-fill" data-w="75"></div><span class="skill-pct">75%</span></div>
+      </div>
+      <div class="skill-card fade-in">
+        <div class="skill-icon">🖥️</div>
+        <div class="skill-name">COBOL / JCL</div>
+        <div style="font-size:11px;color:#4a6a4a;">Mainframe · Batch Processing</div>
+        <div class="skill-bar-track"><div class="skill-bar-fill" data-w="65"></div><span class="skill-pct">65%</span></div>
+      </div>
+      <div class="skill-card cyan-accent fade-in">
+        <div class="skill-icon">📋</div>
+        <div class="skill-name">CRM Tools</div>
+        <div style="font-size:11px;color:#4a6a4a;">Ticketing · Help Desk · SLA</div>
+        <div class="skill-bar-track"><div class="skill-bar-fill" data-w="88"></div><span class="skill-pct">88%</span></div>
+      </div>
+      <div class="skill-card amber-accent fade-in">
+        <div class="skill-icon">🔧</div>
+        <div class="skill-name">Troubleshooting</div>
+        <div style="font-size:11px;color:#4a6a4a;">Debug · Diagnose · Resolve</div>
+        <div class="skill-bar-track"><div class="skill-bar-fill" data-w="90"></div><span class="skill-pct">90%</span></div>
+      </div>
+      <div class="skill-card fade-in">
+        <div class="skill-icon">🔄</div>
+        <div class="skill-name">Agile / SDLC</div>
+        <div style="font-size:11px;color:#4a6a4a;">Workflow · Process · Delivery</div>
+        <div class="skill-bar-track"><div class="skill-bar-fill" data-w="72"></div><span class="skill-pct">72%</span></div>
+      </div>
+      <div class="skill-card cyan-accent fade-in">
+        <div class="skill-icon">🗣️</div>
+        <div class="skill-name">Communication</div>
+        <div style="font-size:11px;color:#4a6a4a;">Tamil · English (LSRW)</div>
+        <div class="skill-bar-track"><div class="skill-bar-fill" data-w="95"></div><span class="skill-pct">95%</span></div>
+      </div>
+      <div class="skill-card amber-accent fade-in">
+        <div class="skill-icon">📊</div>
+        <div class="skill-name">MS Office</div>
+        <div style="font-size:11px;color:#4a6a4a;">Word · Excel · PowerPoint</div>
+        <div class="skill-bar-track"><div class="skill-bar-fill" data-w="82"></div><span class="skill-pct">82%</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== EXPERIENCE ===== -->
+  <section id="experience">
+    <div class="section-label">timeline.log</div>
+    <h2 class="section-title">EDUCATION &amp; EXPERIENCE</h2>
+
+    <div class="timeline">
+
+      <div class="timeline-item fade-in">
+        <div class="tl-date">2020 — 2023</div>
+        <div class="tl-role">BSc INFORMATION TECHNOLOGY</div>
+        <div class="tl-company">Sree Saraswathi Thyagaraja College, Pollachi</div>
+        <div class="tl-desc">
+          Graduated with a focus on software development, database management, and system design.
+          Developed core competencies in Java, MySQL, and web technologies through academic projects
+          and hands-on lab work.
+        </div>
+        <div class="tl-tags">
+          <span class="tl-tag">Java</span>
+          <span class="tl-tag">MySQL</span>
+          <span class="tl-tag">SDLC</span>
+          <span class="tl-tag">Web Dev</span>
+        </div>
+      </div>
+
+      <div class="timeline-item cyan fade-in">
+        <div class="tl-date">ACADEMIC PROJECT · 2023</div>
+        <div class="tl-role">FULL-STACK WEB APPLICATION</div>
+        <div class="tl-company">Lead Developer — Solo Project</div>
+        <div class="tl-desc">
+          Built an end-to-end web application using Java and HTML with MySQL as the backend.
+          Designed normalized database schemas, optimized queries, and handled debugging from
+          UI layer down to database — simulating real-world technical support scenarios.
+        </div>
+        <div class="tl-tags">
+          <span class="tl-tag">Java</span>
+          <span class="tl-tag">HTML</span>
+          <span class="tl-tag">MySQL</span>
+          <span class="tl-tag">Query Optimization</span>
+          <span class="tl-tag">Debugging</span>
+        </div>
+      </div>
+
+      <div class="timeline-item amber fade-in">
+        <div class="tl-date">SEEKING — 2025</div>
+        <div class="tl-role">TECHNICAL SUPPORT ENGINEER</div>
+        <div class="tl-company">Target: Zoho Corporation & Global Enterprises</div>
+        <div class="tl-desc">
+          Ready to deliver world-class voice-based customer support across inbound and outbound
+          channels. Committed to first-call resolution, SLA adherence, and collaborating with
+          technical content teams to close knowledge gaps. Night shift ready — UTC+5:30 to global.
+        </div>
+        <div class="tl-tags">
+          <span class="tl-tag">Voice Support</span>
+          <span class="tl-tag">FCR Focus</span>
+          <span class="tl-tag">Night Shifts</span>
+          <span class="tl-tag">CRM</span>
+          <span class="tl-tag">SLA</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===== PROJECTS ===== -->
+  <section id="projects">
+    <div class="section-label">projects.list</div>
+    <h2 class="section-title">PROJECTS</h2>
+
+    <div class="projects-grid">
+      <div class="project-card fade-in">
+        <div class="proj-num">01</div>
+        <div class="proj-title">Web-Based Full-Stack App</div>
+        <div class="proj-desc">
+          Designed and developed a complete web application from scratch. Handled schema normalization,
+          query optimization, UI design, and end-to-end debugging — spanning the full support lifecycle
+          from user input to database response.
+        </div>
+        <div class="proj-stack">
+          <span class="proj-tag">Java</span>
+          <span class="proj-tag">HTML</span>
+          <span class="proj-tag">MySQL</span>
+          <span class="proj-tag">Full-Stack</span>
+        </div>
+      </div>
+
+      <div class="project-card fade-in">
+        <div class="proj-num">02</div>
+        <div class="proj-title">DB Schema Design & Query Optimization</div>
+        <div class="proj-desc">
+          Engineered normalized relational schemas supporting complex business logic flows.
+          Implemented optimized SQL queries reducing data retrieval overhead.
+          Experience directly applicable to backend support and escalation triage.
+        </div>
+        <div class="proj-stack">
+          <span class="proj-tag">MySQL</span>
+          <span class="proj-tag">DB2</span>
+          <span class="proj-tag">SQL</span>
+          <span class="proj-tag">Schema Design</span>
+        </div>
+      </div>
+
+      <div class="project-card fade-in">
+        <div class="proj-num">03</div>
+        <div class="proj-title">Mainframe Batch Processing (COBOL/JCL)</div>
+        <div class="proj-desc">
+          Studied and implemented COBOL programs with JCL job control for batch processing workflows.
+          Understanding of legacy enterprise systems — critical for enterprise TSE roles supporting
+          IBM mainframe environments.
+        </div>
+        <div class="proj-stack">
+          <span class="proj-tag">COBOL</span>
+          <span class="proj-tag">JCL</span>
+          <span class="proj-tag">Batch</span>
+          <span class="proj-tag">Mainframe</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CONTACT ===== -->
+  <section id="contact">
+    <div class="section-label">contact.sh</div>
+    <h2 class="section-title">CONTACT</h2>
+
+    <div class="contact-layout">
+      <div class="contact-info fade-in">
+        <p>
+          Ready to take on voice-based technical support roles across international and domestic
+          channels. Available for night shifts. Let's connect.
+        </p>
+
+        <div class="contact-item">
+          <span class="ci-label">EMAIL</span>
+          <span class="ci-val">sakthiviradhanv@gmail.com</span>
+        </div>
+        <div class="contact-item">
+          <span class="ci-label">PHONE</span>
+          <span class="ci-val">+91 63849 56136</span>
+        </div>
+        <div class="contact-item">
+          <span class="ci-label">LOCATION</span>
+          <span class="ci-val">Udumalpet, Tamil Nadu, IN</span>
+        </div>
+        <div class="contact-item">
+          <span class="ci-label">SHIFTS</span>
+          <span class="ci-val neon-green">✓ Night Shift Ready</span>
+        </div>
+        <div class="contact-item">
+          <span class="ci-label">LANGUAGES</span>
+          <span class="ci-val">Tamil · English (LSRW)</span>
+        </div>
+
+        <div style="margin-top:30px;padding:16px;border:1px solid var(--amber);background:rgba(255,179,0,0.04);">
+          <div style="font-family:'Oxanium',sans-serif;font-size:10px;letter-spacing:2px;color:var(--amber);margin-bottom:6px;">TARGET_ROLE</div>
+          <div style="color:var(--white);font-family:'Oxanium',sans-serif;font-weight:600;">Technical Support Engineer @ Zoho Corporation</div>
+        </div>
+      </div>
+
+      <div class="contact-terminal fade-in">
+        <div class="ct-titlebar">
+          <span class="ct-title">terminal — contact.sh</span>
+          <span style="font-size:10px;color:var(--green);">● LIVE</span>
+        </div>
+        <div class="ct-body" id="ct-body">
+          <div class="ct-history-line info">// Interactive Terminal — try: help, about, skills, hire, clear</div>
+          <div class="ct-history-line" style="color:#2a4a2a;">──────────────────────────────────────────</div>
+        </div>
+        <div class="ct-input-row">
+          <span class="ct-prompt-sym">sakthi@sakthisys:~$</span>
+          <input type="text" id="ct-input" placeholder="type a command..." autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>SAKTHI_VIRADHAN_V :: TSE_PORTFOLIO.EXE &nbsp;|&nbsp; BUILD 2025</span>
+    <span class="f-right">COMPILED WITH ❯ AMBITION + JAVA + SQL</span>
+  </footer>
+
+</div><!-- end #os -->
+
+<script>
+// ===== CURSOR =====
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+});
+document.addEventListener('mousedown', () => { cursor.style.width='28px'; cursor.style.height='28px'; cursor.style.borderColor='var(--amber)'; });
+document.addEventListener('mouseup', () => { cursor.style.width='18px'; cursor.style.height='18px'; cursor.style.borderColor='var(--cyan)'; });
+
+// ===== CLOCK =====
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const ss = String(now.getSeconds()).padStart(2,'0');
+  const el = document.getElementById('nav-clock');
+  if(el) el.textContent = hh + ':' + mm + ':' + ss;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ===== BIOS BOOT =====
+const biosLines = [
+  { text: 'CPU: SAKTHI-CORE i5 @ 2.6GHz ... <span class="bios-ok">OK</span>', delay: 200 },
+  { text: 'RAM: 8192MB DDR4 ... <span class="bios-ok">OK</span>', delay: 300 },
+  { text: 'PRIMARY: TSE_SKILLSET v9.5 ... <span class="bios-ok">DETECTED</span>', delay: 400 },
+  { text: 'COPROCESSOR: JAVA_ENGINE v17 ... <span class="bios-ok">LOADED</span>', delay: 300 },
+  { text: 'NET: COMMUNICATION_MODULE ... <span class="bios-ok">ONLINE</span>', delay: 350 },
+  { text: 'SHIFT: NIGHT_SHIFT_SUPPORT ... <span class="bios-ok">ENABLED</span>', delay: 300 },
+  { text: 'LANG: TAMIL, ENGLISH_LSRW ... <span class="bios-ok">ACTIVE</span>', delay: 300 },
+  { text: '', delay: 100 },
+  { text: '<span class="bios-cyan">Checking BIOS settings...</span>', delay: 250 },
+  { text: 'CRM_DRIVER ... <span class="bios-ok">INSTALLED</span>', delay: 200 },
+  { text: 'HELPDESK_MODULE ... <span class="bios-ok">READY</span>', delay: 200 },
+  { text: 'FCR_ENGINE (First Call Resolution) ... <span class="bios-ok">ARMED</span>', delay: 250 },
+  { text: 'SLA_MONITOR ... <span class="bios-ok">ACTIVE</span>', delay: 200 },
+  { text: '', delay: 100 },
+  { text: '<span class="bios-warn">Booting SAKTHISYS OS v2.6.136...</span>', delay: 300 },
+];
+
+const biosContainer = document.getElementById('bios-lines');
+const biosBarWrap = document.getElementById('bios-bar-wrap');
+const biosFill = document.getElementById('bios-fill');
+const biosPct = document.getElementById('bios-pct');
+
+let biosAborted = false;
+
+async function runBios() {
+  for(let i = 0; i < biosLines.length; i++) {
+    if(biosAborted) return;
+    await new Promise(r => setTimeout(r, biosLines[i].delay));
+    if(biosAborted) return;
+    const div = document.createElement('div');
+    div.innerHTML = biosLines[i].text || '&nbsp;';
+    div.style.cssText = 'font-size:12px;line-height:1.9;';
+    biosContainer.appendChild(div);
+  }
+
+  if(biosAborted) return;
+  await new Promise(r => setTimeout(r, 200));
+  biosBarWrap.style.display = 'flex';
+
+  for(let p = 0; p <= 100; p += 2) {
+    if(biosAborted) return;
+    await new Promise(r => setTimeout(r, 30));
+    biosFill.style.width = p + '%';
+    biosPct.textContent = p + '%';
+  }
+
+  if(biosAborted) return;
+  await new Promise(r => setTimeout(r, 400));
+  launchOS();
+}
+
+function launchOS() {
+  biosAborted = true;
+  const bios = document.getElementById('bios');
+  bios.classList.add('fade-out');
+  setTimeout(() => {
+    bios.style.display = 'none';
+    const os = document.getElementById('os');
+    os.classList.add('visible');
+    initOS();
+  }, 850);
+}
+
+document.addEventListener('keydown', () => { if(!biosAborted) launchOS(); });
+document.getElementById('bios').addEventListener('click', () => { if(!biosAborted) launchOS(); });
+
+runBios();
+
+// ===== OS INIT =====
+function initOS() {
+  startTyping();
+  initScrollAnimations();
+  initSkillBars();
+  initTerminal();
+}
+
+// ===== TYPING ANIMATION =====
+const typingLines = [
+  { text: "BSc IT graduate | Tamil Nadu, India", color: "var(--white)" },
+  { text: "Specializing in: Voice Support · First-Call Resolution · CRM", color: "#7aaa7a" },
+  { text: "Night shift ready ✓ | Tamil + English (LSRW) ✓", color: "var(--cyan)" },
+  { text: "Target: Zoho Corp — Technical Support Engineer", color: "var(--amber)" },
+];
+
+let tl = 0, tc = 0;
+const typingEl = document.getElementById('typing-text');
+
+function type() {
+  if(!typingEl) return;
+  if(tl >= typingLines.length) {
+    document.getElementById('cursor-blink').style.display = 'inline-block';
+    return;
+  }
+  const line = typingLines[tl];
+  if(tc < line.text.length) {
+    if(tc === 0 && tl > 0) typingEl.innerHTML += '<br>';
+    typingEl.innerHTML += `<span style="color:${line.color}">${line.text[tc]}</span>`;
+    tc++;
+    setTimeout(type, 28);
+  } else {
+    tl++; tc = 0;
+    setTimeout(type, 600);
+  }
+}
+
+function startTyping() {
+  setTimeout(type, 800);
+}
+
+// ===== SCROLL ANIMATIONS =====
+function initScrollAnimations() {
+  const els = document.querySelectorAll('.fade-in');
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if(e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  els.forEach(el => obs.observe(el));
+}
+
+// ===== SKILL BARS =====
+function initSkillBars() {
+  const bars = document.querySelectorAll('.skill-bar-fill');
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if(e.isIntersecting) {
+        const w = e.target.dataset.w || 70;
+        setTimeout(() => { e.target.style.width = w + '%'; }, 300);
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  bars.forEach(b => obs.observe(b));
+}
+
+// ===== INTERACTIVE TERMINAL =====
+const terminalDB = {
+  'help': () => [
+    { cls:'info', txt:'Available commands:' },
+    { cls:'cmd', txt:'  about      — Who is Sakthi Viradhan?' },
+    { cls:'cmd', txt:'  skills     — List technical skills' },
+    { cls:'cmd', txt:'  education  — Academic background' },
+    { cls:'cmd', txt:'  hire       — How to get in touch' },
+    { cls:'cmd', txt:'  night      — Night shift availability' },
+    { cls:'cmd', txt:'  zoho       — Why Zoho Corporation?' },
+    { cls:'cmd', txt:'  clear      — Clear terminal' },
+  ],
+  'about': () => [
+    { cls:'out', txt:'> SAKTHI VIRADHAN V' },
+    { cls:'out', txt:'> BSc (Information Technology) — STC Pollachi' },
+    { cls:'out', txt:'> Location: Udumalpet, Tamil Nadu 642126' },
+    { cls:'out', txt:'> DOB: 25 November 2002' },
+    { cls:'out', txt:'> Languages: Tamil + English (LSRW)' },
+    { cls:'out', txt:'> Mission: Deliver exceptional voice-based technical support' },
+  ],
+  'skills': () => [
+    { cls:'out', txt:'> [LANG]  Java · HTML · COBOL/JCL · SQL' },
+    { cls:'out', txt:'> [DB]    MySQL · DB2 · Schema Design' },
+    { cls:'out', txt:'> [TOOLS] CRM · Help Desk · Agile · MS Office' },
+    { cls:'out', txt:'> [SOFT]  Communication · Empathy · Troubleshooting · FCR' },
+  ],
+  'education': () => [
+    { cls:'out', txt:'> [2020-23] BSc IT — Sree Saraswathi Thyagaraja College' },
+    { cls:'out', txt:'> [12TH]   Government Boys HSS, Udumalpet' },
+    { cls:'out', txt:'> [10TH]   Government HS, Malaiyandipattinam' },
+  ],
+  'hire': () => [
+    { cls:'info', txt:'> Initiating contact protocol...' },
+    { cls:'out', txt:'> EMAIL  : sakthiviradhanv@gmail.com' },
+    { cls:'out', txt:'> PHONE  : +91 63849 56136' },
+    { cls:'out', txt:'> LOCATE : Udumalpet, Tamil Nadu, India' },
+    { cls:'info', txt:'> STATUS : AVAILABLE FOR IMMEDIATE JOINING' },
+  ],
+  'night': () => [
+    { cls:'out', txt:'> Night shift availability: CONFIRMED ✓' },
+    { cls:'out', txt:'> Time zone: IST (UTC+5:30)' },
+    { cls:'out', txt:'> Willing to work US/EU/APAC shifts' },
+    { cls:'info', txt:'> Global customer support capability: ACTIVE' },
+  ],
+  'zoho': () => [
+    { cls:'out', txt:'> Zoho Corporation — Tenkasi, Tamil Nadu' },
+    { cls:'out', txt:'> Target Role: Technical Support Engineer' },
+    { cls:'out', txt:'> Fit: Voice support, CRM, SLA, technical depth' },
+    { cls:'out', txt:'> Local pride + world-class product support vision' },
+    { cls:'info', txt:'> Objective: Contribute to Zoho\'s customer success mission' },
+  ],
+  'clear': () => '__clear__',
+};
+
+function initTerminal() {
+  const input = document.getElementById('ct-input');
+  const body = document.getElementById('ct-body');
+  if(!input || !body) return;
+
+  function addLine(cls, txt) {
+    const div = document.createElement('div');
+    div.className = 'ct-history-line ' + cls;
+    div.textContent = txt;
+    body.appendChild(div);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  input.addEventListener('keydown', function(e) {
+    if(e.key !== 'Enter') return;
+    const cmd = input.value.trim().toLowerCase();
+    input.value = '';
+    if(!cmd) return;
+
+    addLine('cmd', 'sakthi@sakthisys:~$ ' + cmd);
+
+    const handler = terminalDB[cmd];
+    if(handler) {
+      const result = handler();
+      if(result === '__clear__') {
+        body.innerHTML = '';
+        addLine('info', '// Terminal cleared. Type "help" for commands.');
+      } else {
+        result.forEach(r => addLine(r.cls, r.txt));
+      }
+    } else {
+      addLine('err', 'command not found: ' + cmd + '. Type "help" for commands.');
+    }
+  });
+}
+</script>
+</body>
+</html>
